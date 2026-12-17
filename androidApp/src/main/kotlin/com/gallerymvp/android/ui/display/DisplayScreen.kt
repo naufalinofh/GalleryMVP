@@ -123,8 +123,8 @@ fun DisplayScreen(
                             // Play motion video as overlay
                             VideoPlayer(
                                 videoPath = motionVideoPath!!,
+                                isCurrentPage = true, // Only composed for the current page
                                 isMuted = true, // Usually motion photos are played muted by default or with app volume
-                                volume = settings.volume,
                                 onMuteToggle = {
                                     scope.launch {
                                         viewModel.toggleMute()
@@ -187,8 +187,8 @@ fun DisplayScreen(
                     // Video player with full controls
                     VideoPlayer(
                         videoPath = asset.path,
+                        isCurrentPage = pagerState.currentPage == page,
                         isMuted = isMuted,
-                        volume = settings.volume,
                         onMuteToggle = {
                             scope.launch {
                                 viewModel.toggleMute()

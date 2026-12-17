@@ -11,6 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.lifecycleScope
+import com.gallerymvp.android.data.AndroidSettingsRepository
+import com.gallerymvp.android.media.VolumeLimiter
 import com.gallerymvp.android.navigation.AppNavigation
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
@@ -19,13 +22,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private lateinit var volumeLimiter: VolumeLimiter
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Sync app volume with device volume on startup
-        syncVolume()
+        volumeLimiter = VolumeLimiter(this)
+        val settingsRepository = AndroidSettingsRepository(this)
+        lifecycleScope.launch {
+            settingsRepository.settings
+                .map { it.maxVolume }
+                .distinctUntilChanged()
+                .collect { volumeLimiter.maxVolume = it }
+        }
         
         setContent {
             GalleryMVPTheme {
@@ -34,23 +48,29 @@ class MainActivity : ComponentActivity() {
         }
     }
     
-    private fun syncVolume() {
-        val audioManager = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-        val currentVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat()
-        val maxVolume = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).toFloat()
-        val volumePercent = currentVolume / maxVolume
-        
-        // We need to update the settings repository. Since we don't have easy access to it here,
-        // we'll rely on the ViewModel to do it when it loads, OR we can do it here if we had DI.
-        // For now, let's just make sure we capture it in the next few steps.
+    override fun onStart() {
+        super.onStart()
+        volumeLimiter.start()
+    }
+    
+    override fun onStop() {
+        volumeLimiter.stop()
+        super.onStop()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            // Block volume buttons completely as requested
-            return true
+        val isDown = event.action == KeyEvent.ACTION_DOWN
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> {
+                if (isDown) volumeLimiter.raise()
+                true
+            }
+            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                if (isDown) volumeLimiter.lower()
+                true
+            }
+            else -> super.dispatchKeyEvent(event)
         }
-        return super.dispatchKeyEvent(event)
     }
 }
 

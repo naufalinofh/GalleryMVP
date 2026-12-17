@@ -61,6 +61,7 @@ fun DiscoveryScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showMathQuestionForSettings by remember { mutableStateOf(false) }
     var isReorderMode by remember { mutableStateOf(false) }
+    var scrollToTopPending by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     
     val settings by settingsViewModel.settings.collectAsState()
@@ -122,6 +123,15 @@ fun DiscoveryScreen(
                 val gridState = rememberLazyGridState()
                 var draggingPath by remember { mutableStateOf<String?>(null) }
                 var dragOffset by remember { mutableStateOf(Offset.Zero) }
+                
+                // The grid follows the first visible folder to its new position, so after a
+                // shuffle it has to be sent back to the top once the new order is in place.
+                LaunchedEffect(folders) {
+                    if (scrollToTopPending) {
+                        scrollToTopPending = false
+                        gridState.scrollToItem(0)
+                    }
+                }
                 
                 LazyVerticalGrid(
                     state = gridState,
@@ -254,7 +264,15 @@ fun DiscoveryScreen(
             viewModel = settingsViewModel,
             folders = folders,
             onDismiss = { showSettings = false },
-            onStartReordering = { isReorderMode = true },
+            onStartReordering = {
+                isReorderMode = true
+                // Reorder the saved order, not a temporary shuffle
+                scope.launch { viewModel.resetShuffle() }
+            },
+            onShuffle = {
+                scrollToTopPending = true
+                viewModel.shuffleFolders()
+            },
             onManageAlbums = {
                 showSettings = false
                 onManageAlbumsClick()

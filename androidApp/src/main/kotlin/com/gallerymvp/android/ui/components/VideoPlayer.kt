@@ -19,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
 import androidx.media3.ui.PlayerView
 import com.gallerymvp.android.media.VideoPlayerManager
 import kotlinx.coroutines.delay
@@ -28,13 +30,16 @@ import kotlinx.coroutines.isActive
 
 /**
  * Video player component with custom controls
+ *
+ * @param isCurrentPage whether this is the video the user is looking at. The pager keeps the neighbouring
+ * page alive during a swipe, so any other player must stay paused or both would be heard.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoPlayer(
     videoPath: String,
+    isCurrentPage: Boolean,
     isMuted: Boolean,
-    volume: Float,
     onMuteToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -46,23 +51,28 @@ fun VideoPlayer(
     var duration by remember { mutableLongStateOf(0L) }
     val isEnded by playerManager.isEnded.collectAsState()
     
-    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    
     // Initialize video
     LaunchedEffect(videoPath) {
         playerManager.setVideoSource(videoPath)
-        playerManager.setMuted(isMuted)
-        playerManager.setVolume(volume)
-        playerManager.play()
+    }
+    
+    // The only place that starts or stops playback. The lifecycle is collected here rather than read
+    // as state because recomposition is suspended while the app is in the background.
+    LaunchedEffect(isPlaying, isCurrentPage, lifecycle) {
+        lifecycle.currentStateFlow.collect { state ->
+            if (isPlaying && isCurrentPage && state.isAtLeast(Lifecycle.State.STARTED)) {
+                playerManager.play()
+            } else {
+                playerManager.pause()
+            }
+        }
     }
     
     // Update mute state
     LaunchedEffect(isMuted) {
         playerManager.setMuted(isMuted)
-    }
-    
-    // Update volume
-    LaunchedEffect(volume) {
-        playerManager.setVolume(volume)
     }
     
     // Update position periodically
@@ -98,11 +108,6 @@ fun VideoPlayer(
                     if (showControls) {
                         // Tap when controls visible = toggle play/pause
                         isPlaying = !isPlaying
-                        if (isPlaying) {
-                            playerManager.play()
-                        } else {
-                            playerManager.pause()
-                        }
                     } else {
                         // Tap when controls hidden = show controls
                         showControls = true
@@ -137,7 +142,6 @@ fun VideoPlayer(
                         .background(Color.Black.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape)
                         .clickable {
                             playerManager.seekTo(0)
-                            playerManager.play()
                             isPlaying = true
                         },
                     contentAlignment = Alignment.Center

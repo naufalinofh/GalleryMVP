@@ -23,7 +23,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class AndroidSettingsRepository(private val context: Context) : SettingsRepository {
     
     private object Keys {
-        val VOLUME = floatPreferencesKey("volume")
+        val MAX_VOLUME = floatPreferencesKey("max_volume")
         val IS_MUTED = booleanPreferencesKey("is_muted")
         val HIDDEN_FOLDERS = stringSetPreferencesKey("hidden_folders")
         val ORIENTATION_LOCKED = booleanPreferencesKey("orientation_locked")
@@ -36,7 +36,7 @@ class AndroidSettingsRepository(private val context: Context) : SettingsReposito
         val orderedFolders = if (orderedFoldersString.isEmpty()) emptyList() else orderedFoldersString.split("|")
         
         AppSettings(
-            volume = preferences[Keys.VOLUME] ?: 0.5f,
+            maxVolume = preferences[Keys.MAX_VOLUME] ?: 0.5f,
             isMuted = preferences[Keys.IS_MUTED] ?: true,
             hiddenFolderPaths = preferences[Keys.HIDDEN_FOLDERS] ?: emptySet(),
             isOrientationLocked = preferences[Keys.ORIENTATION_LOCKED] ?: false,
@@ -51,7 +51,7 @@ class AndroidSettingsRepository(private val context: Context) : SettingsReposito
     
     override suspend fun updateSettings(settings: AppSettings) {
         context.dataStore.edit { preferences ->
-            preferences[Keys.VOLUME] = settings.volume
+            preferences[Keys.MAX_VOLUME] = settings.maxVolume
             preferences[Keys.IS_MUTED] = settings.isMuted
             preferences[Keys.HIDDEN_FOLDERS] = settings.hiddenFolderPaths
             preferences[Keys.ORIENTATION_LOCKED] = settings.isOrientationLocked
@@ -74,9 +74,9 @@ class AndroidSettingsRepository(private val context: Context) : SettingsReposito
         }
     }
     
-    override suspend fun updateVolume(volume: Float) {
+    override suspend fun updateMaxVolume(maxVolume: Float) {
         context.dataStore.edit { preferences ->
-            preferences[Keys.VOLUME] = volume.coerceIn(0f, 1f)
+            preferences[Keys.MAX_VOLUME] = maxVolume.coerceIn(0f, 1f)
         }
     }
     
@@ -91,13 +91,5 @@ class AndroidSettingsRepository(private val context: Context) : SettingsReposito
             val current = preferences[Keys.ORIENTATION_LOCKED] ?: false
             preferences[Keys.ORIENTATION_LOCKED] = !current
         }
-    }
-    
-    override suspend fun syncVolumeWithDevice() {
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-        val currentVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toFloat()
-        val maxVolume = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).toFloat()
-        val volumePercent = currentVolume / maxVolume
-        updateVolume(volumePercent)
     }
 }

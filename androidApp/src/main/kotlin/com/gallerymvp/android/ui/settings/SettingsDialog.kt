@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.ScreenLockRotation
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
@@ -24,6 +25,7 @@ import com.gallerymvp.domain.models.Folder
 import com.gallerymvp.presentation.settings.SettingsViewModel
 import com.gallerymvp.utils.MathQuestionGenerator
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 enum class SettingsMode {
     Discovery,
@@ -40,6 +42,7 @@ fun SettingsDialog(
     onDismiss: () -> Unit,
     onExitApp: () -> Unit,
     onStartReordering: (() -> Unit)? = null,
+    onShuffle: (() -> Unit)? = null,
     onManageAlbums: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState? = null,
     modifier: Modifier = Modifier
@@ -69,12 +72,19 @@ fun SettingsDialog(
                 )
                 
                 // Volume Control Section
-                SettingsSectionTitle(title = "Volume", icon = Icons.Default.VolumeUp)
+                // Saved on release only: the ceiling applies immediately, so saving while dragging
+                // would pull the device volume down to the lowest point the slider passed.
+                var maxVolume by remember(settings.maxVolume) { mutableFloatStateOf(settings.maxVolume) }
+                SettingsSectionTitle(
+                    title = "Max volume: ${(maxVolume * 100).roundToInt()}%",
+                    icon = Icons.Default.VolumeUp
+                )
                 Slider(
-                    value = settings.volume,
-                    onValueChange = { newValue ->
+                    value = maxVolume,
+                    onValueChange = { maxVolume = it },
+                    onValueChangeFinished = {
                         scope.launch {
-                            viewModel.updateVolume(newValue)
+                            viewModel.updateMaxVolume(maxVolume)
                         }
                     },
                     valueRange = 0f..1f
@@ -142,6 +152,31 @@ fun SettingsDialog(
                             Icon(Icons.Default.Sort, contentDescription = null, tint = Color.White)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Reorder Album", color = Color.White)
+                        }
+                    }
+                }
+
+                if (mode == SettingsMode.Discovery) {
+                    Divider()
+                    
+                    // Shuffle Album Option
+                    TextButton(
+                        onClick = {
+                            onShuffle?.invoke()
+                            onDismiss()
+                        },
+                        enabled = folders.size > 1,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            Icon(Icons.Default.Shuffle, contentDescription = null, tint = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Shuffle Album", color = Color.White)
                         }
                     }
                 }

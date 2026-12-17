@@ -28,8 +28,8 @@ class SettingsViewModel(
         // Now reactive, but keep for compatibility if needed or remove
     }
     
-    suspend fun updateVolume(volume: Float) {
-        settingsRepository.updateVolume(volume)
+    suspend fun updateMaxVolume(maxVolume: Float) {
+        settingsRepository.updateMaxVolume(maxVolume)
     }
     
     suspend fun toggleOrientationLock() {

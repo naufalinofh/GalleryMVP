@@ -7,7 +7,8 @@ A Kotlin Multiplatform gallery app designed specifically for toddlers to safely 
 - **Simple Folder Discovery**: 2-column grid showing folders with media
 - **Asset Viewing**: Browse images and videos in full-screen
 - **Parental Controls**: Math questions protect settings, folder hiding, and app exit
-- **Video Controls**: Custom volume, mute/unmute, play/pause
+- **Video Controls**: Parent-set maximum volume, mute/unmute, play/pause
+- **Shuffle**: In the parent settings, show folders in a random order without losing the saved order
 - **Swipe Navigation**: Easy left/right swipe between media
 - **Motion Photo Support**: View Google and Samsung motion photos
 - **Offline**: No internet connection required

@@ -29,6 +29,9 @@ class DiscoveryViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
     
+    // Random order from the shuffle button. Kept in memory only, so the saved order survives.
+    private var shuffledPaths: List<String>? = null
+    
     init {
         viewModelScope.launch {
             settingsRepository.settings.collectLatest { settings: AppSettings ->
@@ -61,7 +64,7 @@ class DiscoveryViewModel(
         val hiddenPaths = settings.hiddenFolderPaths
         val visibleFolders = allDiscovered.filter { it.path !in hiddenPaths }
         
-        val customOrder = settings.orderedFolderPaths
+        val customOrder = shuffledPaths ?: settings.orderedFolderPaths
         _folders.value = visibleFolders.sortedWith { f1, f2 ->
             val index1 = customOrder.indexOf(f1.path)
             val index2 = customOrder.indexOf(f2.path)
@@ -78,6 +81,27 @@ class DiscoveryViewModel(
         }
     }
     
+    /**
+     * Show the visible folders in a random order until [resetShuffle] or an app restart
+     */
+    fun shuffleFolders() {
+        val current = _folders.value
+        if (current.size < 2) return
+        
+        var shuffled = current.shuffled()
+        while (shuffled == current) shuffled = current.shuffled() // A tap must always change something
+        shuffledPaths = shuffled.map { it.path }
+        _folders.value = shuffled
+    }
+    
+    /**
+     * Go back to the saved order
+     */
+    suspend fun resetShuffle() {
+        shuffledPaths = null
+        applyCurrentSettingsToFolders()
+    }
+    
     fun swapFolders(fromIndex: Int, toIndex: Int) {
         val currentList = _folders.value.toMutableList()
         if (fromIndex in currentList.indices && toIndex in currentList.indices) {
@@ -88,6 +112,7 @@ class DiscoveryViewModel(
     }
     
     suspend fun reorderFolders(orderedPaths: List<String>) {
+        shuffledPaths = null
         val settings = settingsRepository.getSettings()
         settingsRepository.updateSettings(settings.copy(orderedFolderPaths = orderedPaths))
         loadFolders() // Refresh with new order

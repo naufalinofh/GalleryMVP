@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Manages ExoPlayer instance with custom volume control
+ * Manages ExoPlayer instance. Loudness follows the device volume, see [VolumeLimiter].
  */
 class VideoPlayerManager(context: Context) {
     
@@ -30,9 +30,6 @@ class VideoPlayerManager(context: Context) {
     
     private val _duration = MutableStateFlow(0L)
     val duration: StateFlow<Long> = _duration.asStateFlow()
-    
-    private var customVolume: Float = 0.5f
-    private var isMuted: Boolean = true
     
     private val _playbackError = MutableStateFlow<String?>(null)
     val playbackError: StateFlow<String?> = _playbackError.asStateFlow()
@@ -58,8 +55,8 @@ class VideoPlayerManager(context: Context) {
             }
         })
         
-        // Set initial volume
-        updateVolume()
+        // Silent until the owner unmutes
+        setMuted(true)
     }
     
     fun setVideoSource(path: String) {
@@ -95,19 +92,8 @@ class VideoPlayerManager(context: Context) {
         _player.seekTo(positionMs)
     }
     
-    fun setVolume(volume: Float) {
-        customVolume = volume.coerceIn(0f, 1f)
-        updateVolume()
-    }
-    
     fun setMuted(muted: Boolean) {
-        isMuted = muted
-        updateVolume()
-    }
-    
-    private fun updateVolume() {
-        val actualVolume = if (isMuted) 0f else customVolume
-        _player.volume = actualVolume
+        _player.volume = if (muted) 0f else 1f
     }
     
     fun getCurrentPosition(): Long = _player.currentPosition

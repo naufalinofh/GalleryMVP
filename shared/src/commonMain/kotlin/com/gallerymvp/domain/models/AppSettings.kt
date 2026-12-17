@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class AppSettings(
-    val volume: Float = 0.5f, // 0.0 to 1.0
+    val maxVolume: Float = 0.5f, // Volume ceiling, 0.0 to 1.0 of the device media volume
     val isMuted: Boolean = true, // Default muted for toddler safety
     val hiddenFolderPaths: Set<String> = emptySet(),
     val isOrientationLocked: Boolean = false,

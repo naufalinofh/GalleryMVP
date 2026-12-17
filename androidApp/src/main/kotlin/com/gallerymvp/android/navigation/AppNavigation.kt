@@ -50,10 +50,6 @@ fun AppNavigation(
     val mediaRepository = remember { AndroidMediaRepository(context) }
     val settingsRepository = remember { AndroidSettingsRepository(context) }
     
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        settingsRepository.syncVolumeWithDevice()
-    }
-    
     // Create ViewModels
     val discoveryViewModel = remember { DiscoveryViewModel(mediaRepository, settingsRepository) }
     val assetListViewModel = remember { AssetListViewModel(mediaRepository) }

@@ -33,9 +33,9 @@ interface SettingsRepository {
     suspend fun unhideFolder(folderPath: String)
     
     /**
-     * Update volume setting
+     * Update the volume ceiling
      */
-    suspend fun updateVolume(volume: Float)
+    suspend fun updateMaxVolume(maxVolume: Float)
     
     /**
      * Update mute state
@@ -46,9 +46,4 @@ interface SettingsRepository {
      * Toggle orientation lock
      */
     suspend fun toggleOrientationLock()
-    
-    /**
-     * Synchronize app volume with device volume
-     */
-    suspend fun syncVolumeWithDevice()
 }
